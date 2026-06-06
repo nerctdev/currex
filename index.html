@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Currex — Currency Exchange Calculator</title>
+<style>
+/* ===== RESET ===== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:100%;-webkit-text-size-adjust:100%}
+body{min-height:100dvh;display:flex;flex-direction:column;justify-content:center;align-items:center;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+
+/* ===== VARIABLES ===== */
+:root{
+  --cyan:#00f0c0;
+  --green:#00cc6a;
+  --bg-1:#0b0e1a;
+  --bg-2:#14182b;
+  --card-bg:rgba(255,255,255,.06);
+  --card-border:rgba(255,255,255,.1);
+  --text:#e8edf5;
+  --text-dim:#8892b0;
+  --glass-blur:16px;
+  --radius:clamp(16px,3vw,28px);
+  --font-sm:clamp(.8125rem,.75rem+.3vw,.9375rem);
+  --font-base:clamp(1rem,.9rem+.5vw,1.125rem);
+  --font-lg:clamp(2rem,1.2rem+4vw,3.5rem);
+  --font-ml:clamp(1.25rem,1rem+1.25vw,1.75rem);
+  --space:clamp(16px,3vw,28px);
+}
+
+/* ===== BACKGROUND ===== */
+body{
+  background:linear-gradient(135deg,var(--bg-1) 0%,var(--bg-2) 50%,#0f1a2e 100%);
+  color:var(--text);
+  padding:var(--space);
+}
+/* floating orbs */
+body::before,body::after{
+  content:'';position:fixed;border-radius:50%;filter:blur(80px);z-index:0;pointer-events:none;
+  animation:orbFloat 12s ease-in-out infinite alternate;
+}
+body::before{
+  width:clamp(200px,40vw,500px);height:clamp(200px,40vw,500px);
+  background:radial-gradient(circle,rgba(0,240,192,.15),transparent 70%);
+  top:-10%;right:-10%;
+}
+body::after{
+  width:clamp(150px,30vw,400px);height:clamp(150px,30vw,400px);
+  background:radial-gradient(circle,rgba(0,204,106,.1),transparent 70%);
+  bottom:-8%;left:-8%;
+  animation-delay:-6s;
+}
+@keyframes orbFloat{
+  0%{transform:translate(0,0) scale(1)}
+  100%{transform:translate(30px,-40px) scale(1.15)}
+}
+
+/* ===== CARD ===== */
+.card{
+  position:relative;z-index:1;
+  width:100%;max-width:480px;
+  background:var(--card-bg);
+  backdrop-filter:blur(var(--glass-blur));
+  -webkit-backdrop-filter:blur(var(--glass-blur));
+  border:1px solid var(--card-border);
+  border-radius:var(--radius);
+  padding:clamp(24px,4vw,40px);
+  animation:cardIn .6s cubic-bezier(.16,1,.3,1) both;
+}
+@keyframes cardIn{
+  0%{opacity:0;transform:translateY(24px) scale(.97)}
+  100%{opacity:1;transform:translateY(0) scale(1)}
+}
+
+/* ===== HEADER ===== */
+header{text-align:center;margin-bottom:clamp(20px,3vw,32px)}
+header h1{
+  font-size:var(--font-lg);font-weight:700;letter-spacing:-.03em;
+  background:linear-gradient(135deg,var(--cyan),var(--green));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+header p{font-size:var(--font-sm);color:var(--text-dim);margin-top:4px;letter-spacing:.02em}
+
+/* ===== CURRENCY ROW ===== */
+.currency-row{display:flex;flex-direction:column;gap:6px}
+.currency-row label{font-size:var(--font-sm);color:var(--text-dim);font-weight:500;letter-spacing:.03em;text-transform:uppercase}
+.currency-input-group{
+  display:flex;align-items:center;gap:0;
+  background:rgba(0,0,0,.3);
+  border-radius:12px;
+  border:1px solid rgba(255,255,255,.06);
+  transition:border-color .25s,box-shadow .25s;
+}
+.currency-input-group:focus-within{
+  border-color:var(--cyan);
+  box-shadow:0 0 0 3px rgba(0,240,192,.15);
+}
+.currency-input-group select{
+  flex-shrink:0;
+  appearance:none;-webkit-appearance:none;
+  background:transparent;
+  border:none;
+  color:var(--text);
+  font-size:var(--font-base);font-weight:500;
+  padding:14px 8px 14px 16px;
+  min-width:80px;
+  cursor:pointer;
+  outline:none;
+}
+.currency-input-group select option{background:#14182b;color:#e8edf5}
+.currency-input-group .sep{color:var(--text-dim);font-size:var(--font-base);flex-shrink:0}
+.currency-input-group input{
+  flex:1;min-width:0;
+  background:transparent;
+  border:none;
+  color:var(--text);
+  font-size:var(--font-ml);font-weight:600;
+  padding:12px 16px 12px 8px;
+  outline:none;
+  text-align:right;
+  font-variant-numeric:tabular-nums;
+}
+.currency-input-group input::placeholder{color:rgba(255,255,255,.2)}
+
+/* ===== SWAP ===== */
+.swap-wrap{display:flex;justify-content:center;margin:var(--space) 0}
+#swapBtn{
+  width:48px;height:48px;min-width:48px;min-height:48px;
+  border-radius:50%;
+  border:1px solid rgba(255,255,255,.1);
+  background:rgba(0,240,192,.08);
+  color:var(--cyan);
+  font-size:1.5rem;line-height:1;
+  cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:background .25s,transform .3s cubic-bezier(.16,1,.3,1),border-color .25s;
+}
+#swapBtn:hover{background:rgba(0,240,192,.18);border-color:var(--cyan)}
+#swapBtn:active{transform:scale(.92)}
+#swapBtn.swapping{transform:rotate(180deg)}
+
+/* ===== INFO ===== */
+.info{margin-top:var(--space);text-align:center}
+.info p{font-size:var(--font-sm);color:var(--text-dim)}
+#rateInfo{color:var(--cyan);font-weight:500}
+
+/* ===== RESPONSIVE FALLBACKS ===== */
+@media(max-width:400px){
+  .card{padding:16px}
+  .currency-input-group select{padding:14px 4px 14px 12px;min-width:68px;font-size:.875rem}
+  .currency-input-group input{padding:12px 12px 12px 4px;font-size:1.125rem}
+}
+
+/* ===== REDUCED MOTION ===== */
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+
+<div class="card" role="main">
+  <header>
+    <h1>Currex</h1>
+    <p>Global Currency Exchange</p>
+  </header>
+
+  <!-- FROM -->
+  <div class="currency-row">
+    <label for="fromCurrency">From</label>
+    <div class="currency-input-group">
+      <select id="fromCurrency"></select>
+      <span class="sep">|</span>
+      <input type="text" id="fromAmount" inputmode="decimal" autocomplete="off" placeholder="0.00">
+    </div>
+  </div>
+
+  <!-- SWAP -->
+  <div class="swap-wrap">
+    <button id="swapBtn" aria-label="Swap currencies" title="Swap currencies">⇄</button>
+  </div>
+
+  <!-- TO -->
+  <div class="currency-row">
+    <label for="toCurrency">To</label>
+    <div class="currency-input-group">
+      <select id="toCurrency"></select>
+      <span class="sep">|</span>
+      <input type="text" id="toAmount" inputmode="decimal" autocomplete="off" placeholder="0.00" readonly>
+    </div>
+  </div>
+
+  <!-- INFO -->
+  <div class="info">
+    <p>1 <span id="rateFromLabel">USD</span> = <span id="rateValue">—</span> <span id="rateToLabel">EUR</span></p>
+    <p id="rateInfo">Rates • June 2026</p>
+  </div>
+</div>
+
+<script>
+/* ===== DATA ===== */
+const RATES = {
+  USD: 1,      EUR: .9234,  GBP: .7872,
+  JPY: 149.68, AUD: 1.5394, CAD: 1.3672,
+  CHF: .8973,  CNY: 7.2406, INR: 83.1038,
+  BRL: 5.0487,
+};
+const NAMES = Object.keys(RATES);
+const CURR_SYMBOLS = {
+  USD:'$', EUR:'€', GBP:'£', JPY:'¥', AUD:'A$',
+  CAD:'C$', CHF:'CHF', CNY:'¥', INR:'₹', BRL:'R$',
+};
+const TIMESTAMP = 'Rates • June 2026';
+
+/* ===== DOM REFS ===== */
+const $ = id => document.getElementById(id);
+const fromCur  = $('fromCurrency');
+const toCur    = $('toCurrency');
+const fromAmt  = $('fromAmount');
+const toAmt    = $('toAmount');
+const swapBtn  = $('swapBtn');
+const rFromLbl = $('rateFromLabel');
+const rToLbl   = $('rateToLabel');
+const rVal     = $('rateValue');
+const rInfo    = $('rateInfo');
+
+/* ===== INIT ===== */
+NAMES.forEach(c => {
+  fromCur.appendChild(new Option(`${CURR_SYMBOLS[c]}  ${c}`, c));
+  toCur.appendChild(new Option(`${CURR_SYMBOLS[c]}  ${c}`, c));
+});
+fromCur.value = 'USD';
+toCur.value   = 'EUR';
+rInfo.textContent = TIMESTAMP;
+
+/* ===== CORE ===== */
+function convert(amount, from, to) {
+  return amount * RATES[to] / RATES[from];
+}
+
+function format(n) {
+  if (!isFinite(n)) return '0.00';
+  if (n >= 1) return n.toFixed(2);
+  return n.toFixed(Math.min(6, Math.abs(Math.floor(Math.log10(Math.abs(n)))) + 3));
+}
+
+/* ===== UPDATE RATE DISPLAY ===== */
+function updateRateInfo() {
+  const f = fromCur.value, t = toCur.value;
+  rFromLbl.textContent = f;
+  rToLbl.textContent   = t;
+  rVal.textContent     = format(convert(1, f, t));
+}
+
+/* ===== CONVERT ===== */
+let activeField = null;
+
+function convertFrom() {
+  activeField = 'from';
+  const f = fromCur.value, t = toCur.value;
+  const raw = parseFloat(fromAmt.value);
+  if (isNaN(raw) || raw < 0) { toAmt.value = ''; updateRateInfo(); return; }
+  toAmt.value = format(convert(raw, f, t));
+  updateRateInfo();
+}
+
+function convertTo() {
+  activeField = 'to';
+  const f = fromCur.value, t = toCur.value;
+  const raw = parseFloat(toAmt.value);
+  if (isNaN(raw) || raw < 0) { fromAmt.value = ''; updateRateInfo(); return; }
+  fromAmt.value = format(convert(raw, t, f));
+  updateRateInfo();
+}
+
+/* ===== EVENTS ===== */
+fromAmt.addEventListener('input', convertFrom);
+toAmt.addEventListener('input', convertTo);
+fromCur.addEventListener('change', () => {
+  if (activeField === 'from' || (!activeField)) convertFrom();
+  else convertTo();
+  updateRateInfo();
+});
+toCur.addEventListener('change', () => {
+  if (activeField === 'to' || (!activeField)) convertTo();
+  else convertFrom();
+  updateRateInfo();
+});
+
+swapBtn.addEventListener('click', () => {
+  const f = fromCur.value, t = toCur.value, a = fromAmt.value, b = toAmt.value;
+  fromCur.value = t; toCur.value = f;
+  fromAmt.value = b; toAmt.value = a;
+  swapBtn.classList.add('swapping');
+  setTimeout(() => swapBtn.classList.remove('swapping'), 350);
+  // re-trigger conversion on the new active side
+  if (activeField === 'from') { convertTo(); }
+  else if (activeField === 'to') { convertFrom(); }
+  else { convertFrom(); }
+  updateRateInfo();
+});
+
+/* ===== KEYBOARD: prevent non-numeric ===== */
+[fromAmt, toAmt].forEach(inp => {
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'e' || e.key === 'E') e.preventDefault();
+  });
+});
+
+/* ===== BOOTSTRAP ===== */
+updateRateInfo();
+</script>
+</body>
+</html>
